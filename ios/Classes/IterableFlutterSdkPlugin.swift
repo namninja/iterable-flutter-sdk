@@ -6,6 +6,7 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
   private static var eventSink: FlutterEventSink?
   private static var urlHandler: ((URL, IterableActionContext) -> Bool)?
   private static var customActionHandler: ((IterableAction, IterableActionContext) -> Bool)?
+  private static var cachedDeviceToken: String?
   
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "iterable_flutter_sdk", binaryMessenger: registrar.messenger())
@@ -300,14 +301,20 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
     result(nil)
   }
   
+  // Public method to store device token for later retrieval
+  public static func storeDeviceToken(_ token: Data) {
+    let tokenParts = token.map { data in String(format: "%02.2hhx", data) }
+    cachedDeviceToken = tokenParts.joined()
+  }
+  
   private func disablePush(result: @escaping FlutterResult) {
     IterableAPI.disableDeviceForCurrentUser()
     result(nil)
   }
   
   private func getToken(result: @escaping FlutterResult) {
-    // deviceId is no longer exposed publicly in iOS SDK 6.6.6
-    result(nil)
+    // Return cached device token (iOS SDK 6.6.6 doesn't expose it publicly)
+    result(Self.cachedDeviceToken)
   }
   
   private func getInAppMessages(result: @escaping FlutterResult) {
