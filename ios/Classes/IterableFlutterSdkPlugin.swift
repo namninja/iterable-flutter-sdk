@@ -135,7 +135,8 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
       result(FlutterError(code: "INVALID_ARGUMENTS", message: "Missing email", details: nil))
       return
     }
-    IterableAPI.email = email
+    // Use setEmail() method instead of property setter to trigger auto-registration
+    IterableAPI.setEmail(email, nil, nil, nil, nil)
     result(nil)
   }
   
@@ -145,7 +146,8 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
       result(FlutterError(code: "INVALID_ARGUMENTS", message: "Missing userId", details: nil))
       return
     }
-    IterableAPI.userId = userId
+    // Use setUserId() method instead of property setter to trigger auto-registration
+    IterableAPI.setUserId(userId, nil, nil, nil, nil)
     result(nil)
   }
   
@@ -158,8 +160,8 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
   }
   
   private func logout(result: @escaping FlutterResult) {
-    IterableAPI.email = nil
-    IterableAPI.userId = nil
+    // Use setEmail() method to properly clear user identity
+    IterableAPI.setEmail(nil, nil, nil, nil, nil)
     result(nil)
   }
   
