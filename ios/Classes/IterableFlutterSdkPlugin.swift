@@ -105,7 +105,7 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
     }
     
     // Set up URL handler
-    config.urlDelegate = IterableURLDelegate { url, context in
+    config.urlDelegate = FlutterIterableURLDelegate { url, context in
       Self.sendEvent(type: "urlReceived", data: [
         "url": url.absoluteString,
         "context": self.actionContextToMap(context)
@@ -114,7 +114,7 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
     }
     
     // Set up custom action handler
-    config.customActionDelegate = IterableCustomActionDelegate { action, context in
+    config.customActionDelegate = FlutterIterableCustomActionDelegate { action, context in
       Self.sendEvent(type: "customActionReceived", data: [
         "action": self.actionToMap(action),
         "context": self.actionContextToMap(context)
@@ -524,7 +524,7 @@ extension IterableFlutterSdkPlugin: FlutterStreamHandler {
 }
 
 // URL delegate wrapper
-class IterableURLDelegate: NSObject, IterableURLDelegate {
+class FlutterIterableURLDelegate: NSObject, IterableURLDelegate {
   private let handler: (URL, IterableActionContext) -> Bool
   
   init(handler: @escaping (URL, IterableActionContext) -> Bool) {
@@ -538,7 +538,7 @@ class IterableURLDelegate: NSObject, IterableURLDelegate {
 }
 
 // Custom action delegate wrapper
-class IterableCustomActionDelegate: NSObject, IterableCustomActionDelegate {
+class FlutterIterableCustomActionDelegate: NSObject, IterableCustomActionDelegate {
   private let handler: (IterableAction, IterableActionContext) -> Bool
   
   init(handler: @escaping (IterableAction, IterableActionContext) -> Bool) {
