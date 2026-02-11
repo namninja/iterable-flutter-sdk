@@ -83,6 +83,43 @@ app.*.map.json
 **/android/key.properties
 *.jks
 
+# Test coverage
+coverage/
+test/.test_coverage.dart
+lcov.info
+
+# Firebase configuration files (should be added per-project)
+**/google-services.json
+**/GoogleService-Info.plist
+firebase_options.dart
+
+# FVM (Flutter Version Management)
+.fvm/
+
+# macOS
+**/macos/Flutter/ephemeral/
+**/macos/Flutter/GeneratedPluginRegistrant.swift
+
+# Documentation
+doc/api/
+.dart_tool/
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~
+
+# Local configuration
+.env
+.env.local
+local.properties
+
+# API Keys (example files should use placeholders)
+**/*_api_key.dart
+**/*credentials*.json
+!example/**
+
 # Exceptions to above rules.
 !**/android/**/gradle-wrapper.jar
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
