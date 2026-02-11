@@ -11,7 +11,7 @@ A Flutter plugin that wraps the Iterable iOS SDK for push notifications, in-app 
   s.source           = { :path => '.' }
   s.source_files = 'Classes/**/*'
   s.dependency 'Flutter'
-  s.dependency 'IterableSDK', '~> 6.6.3'
+  s.dependency 'Iterable-iOS-SDK', '~> 6.6.3'
   s.platform = :ios, '13.4'
 
   # Flutter.framework does not contain a i386 slice.
