@@ -92,9 +92,12 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
       config.autoPushRegistration = autoPushRegistration
     }
     
-    if let logLevel = args["logLevel"] as? Int {
-      config.logLevel = LogLevel(rawValue: logLevel) ?? .info
-    }
+    // Note: logLevel is no longer a direct property in iOS SDK 6.6.6
+    // It's now controlled via logDelegate. If log level control is needed,
+    // implement a custom IterableLogDelegate
+    // if let logLevel = args["logLevel"] as? Int {
+    //   config.logDelegate = CustomLogDelegate(level: LogLevel(rawValue: logLevel) ?? .info)
+    // }
     
     if let checkForDeferredDeeplink = args["checkForDeferredDeeplink"] as? Bool {
       config.checkForDeferredDeeplink = checkForDeferredDeeplink
@@ -256,7 +259,8 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
       result(FlutterError(code: "INVALID_ARGUMENTS", message: "Missing email", details: nil))
       return
     }
-    IterableAPI.updateEmail(email)
+    // iOS SDK 6.6.6 requires onSuccess and onFailure parameters
+    IterableAPI.updateEmail(email, onSuccess: nil, onFailure: nil)
     result(nil)
   }
   
@@ -273,13 +277,16 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
     let campaignId = (args["campaignId"] as? Int).map { NSNumber(value: $0) }
     let templateId = (args["templateId"] as? Int).map { NSNumber(value: $0) }
     
+    // iOS SDK 6.6.6 requires onSuccess and onFailure parameters
     IterableAPI.updateSubscriptions(
       emailListIds,
       unsubscribedChannelIds: unsubscribedChannelIds,
       unsubscribedMessageTypeIds: unsubscribedMessageTypeIds,
       subscribedMessageTypeIds: subscribedMessageTypeIds,
       campaignId: campaignId,
-      templateId: templateId
+      templateId: templateId,
+      onSuccess: nil,
+      onFailure: nil
     )
     result(nil)
   }
@@ -295,7 +302,8 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
   }
   
   private func getToken(result: @escaping FlutterResult) {
-    result(IterableAPI.deviceId)
+    // deviceId is no longer exposed publicly in iOS SDK 6.6.6
+    result(nil)
   }
   
   private func getInAppMessages(result: @escaping FlutterResult) {
@@ -308,7 +316,7 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
         "expiresAt": message.expiresAt?.timeIntervalSince1970,
         "customPayload": message.customPayload,
         "priorityLevel": message.priorityLevel,
-        "trigger": message.trigger?.rawValue
+        "trigger": message.trigger.type.rawValue
       ]
     }
     result(messages)
@@ -324,7 +332,7 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
     let consume = args["consume"] as? Bool ?? false
     
     if let message = IterableAPI.inAppManager.getMessages().first(where: { $0.messageId == messageId }) {
-      IterableAPI.inAppManager.show(message: message, consume: consume)
+      IterableAPI.inAppManager.show(message: message, consume: consume, callback: nil)
       result(nil)
     } else {
       result(FlutterError(code: "MESSAGE_NOT_FOUND", message: "Message not found", details: nil))
@@ -338,10 +346,9 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
       return
     }
     
-    let consume = args["consume"] as? Bool ?? false
-    
     if let message = IterableAPI.inAppManager.getMessages().first(where: { $0.messageId == messageId }) {
-      IterableAPI.inAppManager.remove(message: message, location: .inbox, source: .deleteButton, consume: consume)
+      // consume parameter no longer exists in iOS SDK 6.6.6
+      IterableAPI.inAppManager.remove(message: message, location: .inbox, source: .deleteButton)
       result(nil)
     } else {
       result(FlutterError(code: "MESSAGE_NOT_FOUND", message: "Message not found", details: nil))
@@ -356,7 +363,8 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
     }
     
     if let message = IterableAPI.inAppManager.getMessages().first(where: { $0.messageId == messageId }) {
-      IterableAPI.inAppManager.setRead(message: message, read: true)
+      // Method signature changed in iOS SDK 6.6.6
+      IterableAPI.inAppManager.set(read: true, forMessage: message)
       result(nil)
     } else {
       result(FlutterError(code: "MESSAGE_NOT_FOUND", message: "Message not found", details: nil))
@@ -371,7 +379,8 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
     }
     
     if let message = IterableAPI.inAppManager.getMessages().first(where: { $0.messageId == messageId }) {
-      IterableAPI.track(inAppOpen: message, location: .inbox, dataFields: args["dataFields"] as? [String: Any])
+      // dataFields parameter removed in iOS SDK 6.6.6
+      IterableAPI.track(inAppOpen: message, location: .inbox)
       result(nil)
     } else {
       result(FlutterError(code: "MESSAGE_NOT_FOUND", message: "Message not found", details: nil))
@@ -386,8 +395,9 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
     }
     
     if let message = IterableAPI.inAppManager.getMessages().first(where: { $0.messageId == messageId }) {
-      let clickedUrl = args["clickedUrl"] as? String
-      IterableAPI.track(inAppClick: message, location: .inbox, clickedUrl: clickedUrl, dataFields: args["dataFields"] as? [String: Any])
+      // clickedUrl is now required (non-optional) and dataFields removed in iOS SDK 6.6.6
+      let clickedUrl = args["clickedUrl"] as? String ?? ""
+      IterableAPI.track(inAppClick: message, location: .inbox, clickedUrl: clickedUrl)
       result(nil)
     } else {
       result(FlutterError(code: "MESSAGE_NOT_FOUND", message: "Message not found", details: nil))
@@ -402,9 +412,10 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
     }
     
     if let message = IterableAPI.inAppManager.getMessages().first(where: { $0.messageId == messageId }) {
+      // API changed in iOS SDK 6.6.6: now uses source parameter instead of closeAction and dataFields
       let clickedUrl = args["clickedUrl"] as? String
-      let closeAction = args["closeAction"] as? String
-      IterableAPI.track(inAppClose: message, location: .inbox, clickedUrl: clickedUrl, closeAction: closeAction, dataFields: args["dataFields"] as? [String: Any])
+      let source: InAppCloseSource = clickedUrl != nil ? .link : .back
+      IterableAPI.track(inAppClose: message, location: .inbox, source: source, clickedUrl: clickedUrl)
       result(nil)
     } else {
       result(FlutterError(code: "MESSAGE_NOT_FOUND", message: "Message not found", details: nil))
@@ -425,7 +436,8 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
       templateId: NSNumber(value: templateId),
       messageId: messageId
     )
-    IterableAPI.setAttributionInfo(attributionInfo)
+    // setAttributionInfo() method changed to property in iOS SDK 6.6.6
+    IterableAPI.attributionInfo = attributionInfo
     result(nil)
   }
   
@@ -440,7 +452,17 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
     let messageId = args["messageId"] as? String
     let dataFields = args["dataFields"] as? [String: Any]
     
-    IterableAPI.track(pushOpen: NSNumber(value: campaignId), templateId: NSNumber(value: templateId), messageId: messageId, dataFields: dataFields)
+    // iOS SDK 6.6.6 requires appAlreadyRunning parameter and non-optional messageId
+    let appAlreadyRunning = UIApplication.shared.applicationState == .active
+    let unwrappedMessageId = messageId ?? ""
+    
+    IterableAPI.track(
+      pushOpen: campaignId as NSNumber,
+      templateId: templateId as NSNumber,
+      messageId: unwrappedMessageId,
+      appAlreadyRunning: appAlreadyRunning,
+      dataFields: dataFields
+    )
     result(nil)
   }
   
@@ -477,13 +499,9 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
   private func actionContextToMap(_ context: IterableActionContext) -> [String: Any] {
     var map: [String: Any] = [:]
     
-    if let action = context.action {
-      map["action"] = actionToMap(action)
-    }
-    
-    if let source = context.source {
-      map["source"] = sourceToString(source)
-    }
+    // In iOS SDK 6.6.6, action and source are non-optional properties
+    map["action"] = actionToMap(context.action)
+    map["source"] = sourceToString(context.source)
     
     return map
   }
