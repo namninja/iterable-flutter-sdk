@@ -294,7 +294,9 @@ public class IterableFlutterSdkPlugin: NSObject, FlutterPlugin {
   }
   
   private func registerForPush(result: @escaping FlutterResult) {
-    IterableAPI.register(token: Data()) // Token will be set when actually received
+    // With autoPushRegistration: true, this happens automatically when setEmail/setUserId is called
+    // This method now just requests permissions (already done in AppDelegate)
+    // The actual token registration is handled by the SDK when user identity is set
     result(nil)
   }
   
